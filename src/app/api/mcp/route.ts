@@ -6,6 +6,8 @@ import { buildMcpServer, principalFromContext } from "@/lib/mcp/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// No tool call needs longer. Backstop so a held connection can't run to the 300s default.
+export const maxDuration = 60;
 
 const mcp = createMcpHandler(
   async (ctx) => {

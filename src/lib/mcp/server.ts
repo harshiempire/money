@@ -132,6 +132,9 @@ export function buildMcpServer(principal: McpPrincipal, ops: McpOps, key: Uint8A
       version: "1.0.0",
     },
     {
+      // The tool list is fixed per deployment. Advertising listChanged makes clients hold a
+      // subscriptions/listen stream open, which keeps a Vercel function billed while they idle.
+      capabilities: { tools: { listChanged: false } },
       instructions:
         "Start with get_overview. Never assume a month; look across months or all time when needed. " +
         "Prefer get_open_balances, find_payments, get_transactions and list_people; use query for questions those tools do not answer. " +

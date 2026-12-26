@@ -511,3 +511,18 @@ for (const scope of ["read", "propose", "write"] as const) {
     } finally { await handler.close(); }
   });
 }
+
+test("a listen request ends at once instead of holding the function open", async () => {
+  const { call, handler } = fixture(undefined, "2026-07-28");
+  try {
+    // An open stream bills memory for as long as an idle agent stays connected.
+    const listen = call("read", "subscriptions/listen", { notifications: { toolsListChanged: true } });
+    const ended = await Promise.race([listen, Bun.sleep(1000).then(() => null)]);
+    expect(ended).not.toBeNull();
+    expect(ended!.json.params.notifications).toEqual({});
+    const discovered = await call("read", "server/discover");
+    expect(discovered.json.result.capabilities.tools).toEqual({ listChanged: false });
+  } finally {
+    await handler.close();
+  }
+});
