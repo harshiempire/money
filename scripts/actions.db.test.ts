@@ -1466,9 +1466,15 @@ dbTest("default categories: simultaneous first loads for a new user do not colli
   await f.db.insert(f.schema.users).values({ id, email: `${id}@example.test` });
   try {
     await Promise.all(Array.from({ length: 8 }, () => ensureDefaultCategories(id)));
-    const rows = await f.db.select({ name: f.schema.categories.name }).from(f.schema.categories).where(eq(f.schema.categories.userId, id));
-    expect(rows).toHaveLength(13);
-    expect(new Set(rows.map((r) => r.name)).size).toBe(13);
+    const rows = await f.db
+      .select({ name: f.schema.categories.name, kind: f.schema.categories.kind })
+      .from(f.schema.categories)
+      .where(eq(f.schema.categories.userId, id));
+    expect(rows).toHaveLength(17);
+    expect(new Set(rows.map((r) => r.name)).size).toBe(17);
+    for (const name of ["Health", "Religious", "Gifts", "Personal care"]) {
+      expect(rows).toContainEqual({ name, kind: "spend" });
+    }
   } finally {
     await f.db.delete(f.schema.users).where(eq(f.schema.users.id, id));
   }
