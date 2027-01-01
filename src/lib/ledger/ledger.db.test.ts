@@ -469,6 +469,7 @@ describe.skipIf(!enabled)("ledger throwaway DB", () => {
     "MCP adapters persist exact replies, return full history, reject atomic batches and expose payee defaults",
     () =>
       fixture(async (f) => {
+        const { ensureDefaultCategories } = await import("@/db/seed-categories");
         const { mcpWriteOps } = await import("@/lib/mcp/write-ops");
         const { mcpReadOps } = await import("@/lib/mcp/read-ops");
         const { deriveMcpRefKey, transactionRef } = await import("@/lib/mcp/refs");
@@ -509,11 +510,13 @@ describe.skipIf(!enabled)("ledger throwaway DB", () => {
           const replay = await mcpWriteOps.update(principal, input);
           expect(replay).toEqual({ ...first, replayed: true });
           process.env.AUTH_SECRET = "adapter-test-secret";
+          await ensureDefaultCategories(f.actor.userId);
           const noReason = await mcpWriteOps.update(principal, {
             rows: [
               {
                 ref,
                 rev: transactionRev(deriveMcpRevKey(process.env.AUTH_SECRET), f.actor.userId, f.ids[0], await f.read()),
+                category: "Personal care",
                 needs_review: true,
               },
             ],
@@ -521,6 +524,8 @@ describe.skipIf(!enabled)("ledger throwaway DB", () => {
           });
           expect(noReason.applied).toBe(true);
           expect((await f.read()).needsReview).toBe(true);
+          expect((await mcpReadOps.listTransactions(f.actor, {})).find((r) => r.id === f.ids[0]))
+            .toMatchObject({ category: "Personal care", isTransfer: false });
           const history = await mcpWriteOps.changes(principal, { limit: 50 });
           expect(JSON.stringify(history)).toContain("private@bank");
           expect(JSON.stringify(history)).toContain("12345678");
